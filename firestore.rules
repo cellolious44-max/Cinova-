@@ -1,0 +1,427 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameKey(name) {
+      return name is string && name.size() >= 3 && name.size() <= 32 && name.matches('^[a-z0-9_]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'cellolious44@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTierForPrice(price, tier) {
+      return (price >= 0 && price <= 500 && tier == 'NORMAL') ||
+             (price > 500 && price <= 1000 && tier == 'SILVER') ||
+             (price > 1000 && tier == 'GOLDEN');
+    }
+
+    function isValidDurationUnit(unit) {
+      return unit in ['HOURS', 'DAYS', 'WEEKS', 'MONTHS'];
+    }
+
+    function isValidSubStatus(status) {
+      return status in ['NONE', 'ACTIVE', 'EXPIRED', 'CANCELED'];
+    }
+
+    function isValidOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptTimestamp(data, key) {
+      return !(key in data) || data[key] is timestamp;
+    }
+
+    // --- Entity Validators ---
+    function isValidAdminRecord(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.usernameLower is string && isValidUsernameKey(data.usernameLower) &&
+             isValidOptString(data, 'grantedByUid', 128) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCinovaAccount(data) {
+      return data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
+             isValidUsernameKey(data.usernameLower) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.role in ['USER', 'ADMIN'] &&
+             data.passwordHash is string && data.passwordHash.size() >= 20 && data.passwordHash.size() <= 200 &&
+             data.passwordSalt is string && data.passwordSalt.size() >= 10 && data.passwordSalt.size() <= 120 &&
+             data.hashIterations is int && data.hashIterations >= 10000 && data.hashIterations <= 500000 &&
+             data.mustChangePassword is bool &&
+             isValidOptString(data, 'activeSessionId', 128) &&
+             isValidOptString(data, 'activeDeviceId', 128) &&
+             isValidOptString(data, 'activeDeviceName', 120) &&
+             isValidOptTimestamp(data, 'sessionExpiresAt') &&
+             isValidOptTimestamp(data, 'lastHeartbeatAt') &&
+             isValidOptString(data, 'activePlanId', 128) &&
+             isValidOptString(data, 'activePlanName', 120) &&
+             (!('activePlanTier' in data) || data.activePlanTier in ['NORMAL', 'SILVER', 'GOLDEN']) &&
+             isValidSubStatus(data.subscriptionStatus) &&
+             isValidOptTimestamp(data, 'subscriptionStartAt') &&
+             isValidOptTimestamp(data, 'subscriptionExpiresAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDeviceSession(data) {
+      return isValidUsernameKey(data.usernameLower) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 128 &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 120 &&
+             data.status in ['ACTIVE', 'REVOKED', 'EXPIRED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.expiresAt is timestamp &&
+             data.lastSeenAt is timestamp && data.lastSeenAt <= request.time;
+    }
+
+    function isValidMovie(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 3000 &&
+             data.releaseYear is int && data.releaseYear >= 1900 && data.releaseYear <= 2100 &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 80 &&
+             data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 40 &&
+             isValidOptString(data, 'rating', 20) &&
+             isValidOptString(data, 'posterUrl', 1000) &&
+             isValidOptString(data, 'posterAssetId', 128) &&
+             isValidOptString(data, 'backdropUrl', 1000) &&
+             isValidOptString(data, 'backdropAssetId', 128) &&
+             isValidOptString(data, 'videoUrl', 1200) &&
+             isValidOptString(data, 'videoStoragePath', 400) &&
+             isValidOptString(data, 'videoFileName', 255) &&
+             (!('videoSizeBytes' in data) || (data.videoSizeBytes is int && data.videoSizeBytes >= 0 && data.videoSizeBytes <= 20000000000)) &&
+             data.published is bool &&
+             data.featured is bool &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSeries(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 3000 &&
+             data.releaseYear is int && data.releaseYear >= 1900 && data.releaseYear <= 2100 &&
+             data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 80 &&
+             isValidOptString(data, 'rating', 20) &&
+             isValidOptString(data, 'posterUrl', 1000) &&
+             isValidOptString(data, 'posterAssetId', 128) &&
+             isValidOptString(data, 'backdropUrl', 1000) &&
+             isValidOptString(data, 'backdropAssetId', 128) &&
+             data.mergeIntoSingleVideo is bool &&
+             isValidOptString(data, 'mergedVideoUrl', 1200) &&
+             isValidOptString(data, 'mergedVideoStoragePath', 400) &&
+             isValidOptString(data, 'mergedVideoFileName', 255) &&
+             (!('mergedVideoSizeBytes' in data) || (data.mergedVideoSizeBytes is int && data.mergedVideoSizeBytes >= 0 && data.mergedVideoSizeBytes <= 20000000000)) &&
+             data.episodes is list && data.episodes.size() <= 500 &&
+             data.published is bool &&
+             data.featured is bool &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlan(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.priceNpr is int && data.priceNpr >= 0 && data.priceNpr <= 1000000 &&
+             data.durationAmount is int && data.durationAmount >= 1 && data.durationAmount <= 1000 &&
+             isValidDurationUnit(data.durationUnit) &&
+             data.tier in ['NORMAL', 'SILVER', 'GOLDEN'] &&
+             isValidTierForPrice(data.priceNpr, data.tier) &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 1500 &&
+             isValidOptString(data, 'qrImageUrl', 1000) &&
+             isValidOptString(data, 'qrAssetId', 128) &&
+             data.paymentInstructions is string && data.paymentInstructions.size() >= 1 && data.paymentInstructions.size() <= 2000 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentRequest(data) {
+      return isValidUsernameKey(data.usernameLower) &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidId(data.planId) &&
+             data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 120 &&
+             data.planTier in ['NORMAL', 'SILVER', 'GOLDEN'] &&
+             data.planPriceNpr is int && data.planPriceNpr >= 0 && data.planPriceNpr <= 1000000 &&
+             data.durationAmount is int && data.durationAmount >= 1 && data.durationAmount <= 1000 &&
+             isValidDurationUnit(data.durationUnit) &&
+             isValidId(data.screenshotAssetId) &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED', 'CANCELED'] &&
+             isValidOptString(data, 'rejectionReason', 600) &&
+             isValidOptString(data, 'reviewedBy', 64) &&
+             data.submittedAt is timestamp && data.submittedAt <= request.time &&
+             isValidOptTimestamp(data, 'reviewedAt') &&
+             isValidOptTimestamp(data, 'approvedStartAt') &&
+             isValidOptTimestamp(data, 'approvedExpiresAt') &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubscriptionHistory(data) {
+      return isValidUsernameKey(data.usernameLower) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidOptString(data, 'planId', 128) &&
+             data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 120 &&
+             data.planTier in ['NORMAL', 'SILVER', 'GOLDEN'] &&
+             data.priceNpr is int && data.priceNpr >= 0 &&
+             data.action in ['APPROVED', 'GRANTED', 'EXTENDED', 'CANCELED', 'EXPIRED'] &&
+             isValidOptString(data, 'reason', 600) &&
+             data.actorUsername is string && data.actorUsername.size() >= 1 && data.actorUsername.size() <= 64 &&
+             isValidOptTimestamp(data, 'startAt') &&
+             isValidOptTimestamp(data, 'expiresAt') &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return isValidUsernameKey(data.usernameLower) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 800 &&
+             data.type in ['APPROVED', 'REJECTED', 'CANCELED', 'EXPIRED', 'SYSTEM'] &&
+             data.read is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.kind in ['POSTER', 'BACKDROP', 'QR'] &&
+             data.base64Data is string && data.base64Data.size() >= 10 && data.base64Data.size() <= 900000 &&
+             data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+             data.uploadedByUid is string && data.uploadedByUid == request.auth.uid &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidPrivateMedia(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidUsernameKey(data.usernameLower) &&
+             data.base64Data is string && data.base64Data.size() >= 10 && data.base64Data.size() <= 900000 &&
+             data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.target is string && data.target.size() >= 1 && data.target.size() <= 160 &&
+             data.details is string && data.details.size() >= 1 && data.details.size() <= 1000 &&
+             data.actorUsername is string && data.actorUsername.size() >= 1 && data.actorUsername.size() <= 64 &&
+             data.actorUid == request.auth.uid &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming());
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming()) && incoming().uid == existing().uid;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /cinova_accounts/{usernameLower} {
+      // Users can fetch an exact account doc by usernameLower for login/availability checks (no email/phone PII stored).
+      // Listing all members is strictly restricted to Admins.
+      allow get: if isSignedIn() && isValidUsernameKey(usernameLower);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidUsernameKey(usernameLower) &&
+        isValidCinovaAccount(incoming()) &&
+        incoming().usernameLower == usernameLower &&
+        (
+          (isAdmin()) ||
+          (
+            usernameLower != 'cinovaadmin' &&
+            incoming().role == 'USER' &&
+            incoming().ownerUid == request.auth.uid &&
+            incoming().subscriptionStatus == 'NONE' &&
+            incoming().mustChangePassword == false &&
+            !('activePlanId' in incoming()) &&
+            !('activePlanName' in incoming()) &&
+            !('activePlanTier' in incoming()) &&
+            !('subscriptionStartAt' in incoming()) &&
+            !('subscriptionExpiresAt' in incoming())
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidUsernameKey(usernameLower) &&
+        isValidCinovaAccount(incoming()) &&
+        incoming().usernameLower == existing().usernameLower &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (
+            // Single-device login / heartbeat / logout (cannot alter role, password, or subscription)
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'activeSessionId', 'activeDeviceId', 'activeDeviceName',
+              'sessionExpiresAt', 'lastHeartbeatAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Verified password change (replaces hash & clears session flags; cannot escalate role/subscription)
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().role == existing().role &&
+            (existing().role == 'USER' || existing().ownerUid == request.auth.uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'passwordHash', 'passwordSalt', 'hashIterations', 'mustChangePassword',
+              'activeSessionId', 'activeDeviceId', 'activeDeviceName',
+              'sessionExpiresAt', 'lastHeartbeatAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            // Automatic self-expiry once server time passes subscriptionExpiresAt
+            incoming().ownerUid == existing().ownerUid &&
+            existing().subscriptionStatus == 'ACTIVE' &&
+            ('subscriptionExpiresAt' in existing()) &&
+            existing().subscriptionExpiresAt <= request.time &&
+            incoming().subscriptionStatus == 'EXPIRED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionStatus', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidUsernameKey(usernameLower);
+    }
+
+    match /device_sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(sessionId) && isValidDeviceSession(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(sessionId) && isValidDeviceSession(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastSeenAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    match /movies/{movieId} {
+      allow get: if isSignedIn() && isValidId(movieId) && (resource.data.published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isAdmin() && isValidId(movieId) && isValidMovie(incoming());
+      allow update: if isAdmin() && isValidId(movieId) && isValidMovie(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(movieId);
+    }
+
+    match /series/{seriesId} {
+      allow get: if isSignedIn() && isValidId(seriesId) && (resource.data.published == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.published == true || isAdmin());
+      allow create: if isAdmin() && isValidId(seriesId) && isValidSeries(incoming());
+      allow update: if isAdmin() && isValidId(seriesId) && isValidSeries(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(seriesId);
+    }
+
+    match /subscription_plans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId) && (resource.data.active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create: if isAdmin() && isValidId(planId) && isValidPlan(incoming());
+      allow update: if isAdmin() && isValidId(planId) && isValidPlan(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(planId);
+    }
+
+    match /payment_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() &&
+        isValidId(requestId) &&
+        isValidPaymentRequest(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        exists(/databases/$(database)/documents/subscription_plans/$(incoming().planId));
+      allow update: if isSignedIn() &&
+        isValidId(requestId) &&
+        isValidPaymentRequest(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().submittedAt == existing().submittedAt &&
+        incoming().planId == existing().planId &&
+        (
+          (isAdmin() && (existing().status == 'PENDING' || incoming().status == existing().status)) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'PENDING' &&
+            incoming().status == 'CANCELED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /subscription_history/{historyId} {
+      allow get: if isSignedIn() && isValidId(historyId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isAdmin() && isValidId(historyId) && isValidSubscriptionHistory(incoming());
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        (isAdmin() || (incoming().ownerUid == request.auth.uid && incoming().type == 'EXPIRED'));
+      allow update: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+      allow delete: if isSignedIn() && isValidId(notificationId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /media_assets/{assetId} {
+      allow get: if isSignedIn() && isValidId(assetId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(assetId) && isValidMediaAsset(incoming());
+      allow update: if isAdmin() && isValidId(assetId) && isValidMediaAsset(incoming());
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    match /private_media/{assetId} {
+      allow get: if isSignedIn() && isValidId(assetId) && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(assetId) && isValidPrivateMedia(incoming()) && incoming().ownerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(assetId);
+    }
+
+    match /admin_audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

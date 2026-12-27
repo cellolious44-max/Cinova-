@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cinova_black">#FF070709</color>
+    <color name="cinova_charcoal">#FF121318</color>
+    <color name="cinova_gold">#FFFFB800</color>
+    <color name="cinova_amber">#FFFF7A00</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

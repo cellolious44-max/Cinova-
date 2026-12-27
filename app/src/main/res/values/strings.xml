@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Cinova</string>
+    <string name="tagline">Nepal\'s Premium Cinema</string>
+    <string name="google_sign_in_cta">Continue with Google</string>
+    <string name="err_device_active">This account is already active on another device. Please log out from the previous device or contact the administrator.</string>
+    <string name="msg_subscription_required">An active subscription is required to watch this movie.</string>
+    <string name="cta_view_plans">View Subscription Plans</string>
+    <string name="msg_request_submitted">Your request has been submitted. The admin will review your payment and activate your subscription after verification.</string>
+    <string name="msg_subscription_expired">Subscription expired</string>
+    <string name="cta_renew_subscription">Renew Subscription</string>
+    <string name="cd_cinova_logo">Cinova official logo</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_subscriptions">Subscriptions</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_members">Members</string>
+</resources>

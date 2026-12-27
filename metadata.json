@@ -1,0 +1,6 @@
+{
+  "name": "Cinova",
+  "description": "Premium OTT movie streaming platform for Nepal with manual QR payment verification, tiered subscriptions, admin dashboard, and strict single-device access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

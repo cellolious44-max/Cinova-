@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized Firebase Auth UID granted administrator access.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "grantedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["uid", "usernameLower", "createdAt"]
+    },
+    "CinovaAccount": {
+      "title": "CinovaAccount",
+      "description": "Cinova user or administrator account with salted PBKDF2 password hash, single-device session state, and subscription snapshot.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "hashIterations": { "type": "integer" },
+        "mustChangePassword": { "type": "boolean" },
+        "activeSessionId": { "type": "string" },
+        "activeDeviceId": { "type": "string" },
+        "activeDeviceName": { "type": "string" },
+        "sessionExpiresAt": { "type": "string", "format": "date-time" },
+        "lastHeartbeatAt": { "type": "string", "format": "date-time" },
+        "activePlanId": { "type": "string" },
+        "activePlanName": { "type": "string" },
+        "activePlanTier": { "type": "string", "enum": ["NORMAL", "SILVER", "GOLDEN"] },
+        "subscriptionStatus": { "type": "string", "enum": ["NONE", "ACTIVE", "EXPIRED", "CANCELED"] },
+        "subscriptionStartAt": { "type": "string", "format": "date-time" },
+        "subscriptionExpiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["username", "usernameLower", "ownerUid", "role", "passwordHash", "passwordSalt", "hashIterations", "mustChangePassword", "subscriptionStatus", "createdAt", "updatedAt"]
+    },
+    "DeviceSession": {
+      "title": "DeviceSession",
+      "description": "Audit and enforcement record for a single-device session.",
+      "type": "object",
+      "properties": {
+        "usernameLower": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED", "EXPIRED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["usernameLower", "ownerUid", "deviceId", "deviceName", "status", "createdAt", "expiresAt", "lastSeenAt"]
+    },
+    "Movie": {
+      "title": "Movie",
+      "description": "Admin-managed OTT movie catalog entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "releaseYear": { "type": "integer" },
+        "genre": { "type": "string" },
+        "duration": { "type": "string" },
+        "rating": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "posterAssetId": { "type": "string" },
+        "backdropUrl": { "type": "string" },
+        "backdropAssetId": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "releaseYear", "genre", "duration", "published", "featured", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Dynamic NPR subscription plan with automatic tier categorization and QR payment details.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "priceNpr": { "type": "integer" },
+        "durationAmount": { "type": "integer" },
+        "durationUnit": { "type": "string", "enum": ["HOURS", "DAYS", "WEEKS", "MONTHS"] },
+        "tier": { "type": "string", "enum": ["NORMAL", "SILVER", "GOLDEN"] },
+        "description": { "type": "string" },
+        "qrImageUrl": { "type": "string" },
+        "qrAssetId": { "type": "string" },
+        "paymentInstructions": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "priceNpr", "durationAmount", "durationUnit", "tier", "description", "paymentInstructions", "active", "createdAt", "updatedAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "User manual QR payment submission pending admin review.",
+      "type": "object",
+      "properties": {
+        "usernameLower": { "type": "string" },
+        "username": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["NORMAL", "SILVER", "GOLDEN"] },
+        "planPriceNpr": { "type": "integer" },
+        "durationAmount": { "type": "integer" },
+        "durationUnit": { "type": "string", "enum": ["HOURS", "DAYS", "WEEKS", "MONTHS"] },
+        "screenshotAssetId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELED"] },
+        "rejectionReason": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "approvedStartAt": { "type": "string", "format": "date-time" },
+        "approvedExpiresAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["usernameLower", "username", "ownerUid", "planId", "planName", "planTier", "planPriceNpr", "durationAmount", "durationUnit", "screenshotAssetId", "status", "submittedAt", "updatedAt"]
+    },
+    "SubscriptionHistory": {
+      "title": "SubscriptionHistory",
+      "description": "Immutable history of subscription activations, grants, extensions, cancellations, and expirations.",
+      "type": "object",
+      "properties": {
+        "usernameLower": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["NORMAL", "SILVER", "GOLDEN"] },
+        "priceNpr": { "type": "integer" },
+        "action": { "type": "string", "enum": ["APPROVED", "GRANTED", "EXTENDED", "CANCELED", "EXPIRED"] },
+        "reason": { "type": "string" },
+        "actorUsername": { "type": "string" },
+        "startAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["usernameLower", "ownerUid", "planName", "planTier", "priceNpr", "action", "actorUsername", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app user notification for subscription approvals, rejections, cancellations, and expiry.",
+      "type": "object",
+      "properties": {
+        "usernameLower": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["APPROVED", "REJECTED", "CANCELED", "EXPIRED", "SYSTEM"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["usernameLower", "ownerUid", "title", "message", "type", "read", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Admin-uploaded compressed image asset for movie posters, backdrops, and plan QR codes.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["POSTER", "BACKDROP", "QR"] },
+        "base64Data": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "uploadedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "base64Data", "mimeType", "uploadedByUid", "createdAt"]
+    },
+    "PrivateMedia": {
+      "title": "PrivateMedia",
+      "description": "Owner- and admin-only payment transaction screenshot blob.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "usernameLower": { "type": "string" },
+        "base64Data": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "usernameLower", "base64Data", "mimeType", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable log of administrative actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "target": { "type": "string" },
+        "details": { "type": "string" },
+        "actorUsername": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "target", "details", "actorUsername", "actorUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Authorized admin UIDs" },
+    "/cinova_accounts/{usernameLower}": { "schema": { "$ref": "#/entities/CinovaAccount" }, "description": "Cinova user/admin accounts & session state" },
+    "/device_sessions/{sessionId}": { "schema": { "$ref": "#/entities/DeviceSession" }, "description": "Active and historical device sessions" },
+    "/movies/{movieId}": { "schema": { "$ref": "#/entities/Movie" }, "description": "OTT movie catalog" },
+    "/subscription_plans/{planId}": { "schema": { "$ref": "#/entities/SubscriptionPlan" }, "description": "Dynamic NPR subscription plans" },
+    "/payment_requests/{requestId}": { "schema": { "$ref": "#/entities/PaymentRequest" }, "description": "Manual QR payment verification requests" },
+    "/subscription_history/{historyId}": { "schema": { "$ref": "#/entities/SubscriptionHistory" }, "description": "Subscription audit history" },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "User notifications" },
+    "/media_assets/{assetId}": { "schema": { "$ref": "#/entities/MediaAsset" }, "description": "Admin-uploaded posters, backdrops, QR images" },
+    "/private_media/{assetId}": { "schema": { "$ref": "#/entities/PrivateMedia" }, "description": "Private payment transaction screenshots" },
+    "/admin_audit_logs/{logId}": { "schema": { "$ref": "#/entities/AdminAuditLog" }, "description": "Admin action history" }
+  }
+}
